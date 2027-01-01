@@ -466,7 +466,7 @@ window.FB = window.FB || {};
        it here, set the same value as the UPLOAD_TOKEN script property in
        Apps Script (Project Settings → Script properties). */
     upload: {
-      url: "",
+      url: "https://script.google.com/macros/s/AKfycbwhWG695W5qhUJqX0Ljbdyw_jbWnrykT0jQVwuLdLTsFB8dJXqffOGcA_Gzns4XZ495/exec",
       token: "",
       sendLabel: "Send to {from}",
       sendingLabel: "Sending…",
