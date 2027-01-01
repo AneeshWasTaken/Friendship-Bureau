@@ -142,7 +142,7 @@
     qIndex: 0,
     game: newGameState(),
     captcha: { selected: [], done: false },
-    complaint: { recorded: false, filed: false, seconds: 0 },
+    complaint: { recorded: false, filed: false, sent: false, sending: false, seconds: 0 },
     reveal: null
   };
   // Set while the complaints screen is open so leaving it can stop the mic,
@@ -502,13 +502,22 @@
     reveal: "Case closed ★"
   };
 
+  // Returns FB.complaint.upload only when an upload endpoint is configured.
+  // With no URL the complaints department stays 100% on-device.
+  function uploadCfg() {
+    var C = FB.complaint || {};
+    return C.upload && C.upload.url ? C.upload : null;
+  }
+
   function updateTicker() {
     var reveal = state.screen === "reveal";
     var fromUp = state.from.toUpperCase();
+    var up = uploadCfg();
+    var complaintTicker = up && up.copy && up.copy.ticker ? up.copy.ticker : "Nothing is uploaded";
     var items = reveal
       ? ["Case closed", "Verdict: got ’em", "Trolled by " + fromUp, "No refunds", "Tell your friends", "Certified menace"]
       : state.screen === "complaint"
-      ? ["Complaints department", "Form FB-404", "Your feedback matters (allegedly)", "Record up to 60 seconds", "Nothing is uploaded", "No refunds"]
+      ? ["Complaints department", "Form FB-404", "Your feedback matters (allegedly)", "Record up to 60 seconds", complaintTicker, "No refunds"]
       : [
           "Official notice",
           "Case № FB-0042",
@@ -699,7 +708,7 @@
       state.qIndex = 0;
       state.game = newGameState();
       state.captcha = { selected: [], done: false };
-      state.complaint = { recorded: false, filed: false, seconds: 0 };
+      state.complaint = { recorded: false, filed: false, sent: false, sending: false, seconds: 0 };
       state.reveal = null;
       Sound.click();
       showScreen("scan");
@@ -1647,11 +1656,16 @@
 
   /* ------------------------------------------------------------------------
      Screen: complaints department — record a voice complaint for the sender
-     Recording is entirely local (MediaRecorder); nothing is uploaded anywhere.
+     Recording is entirely local (MediaRecorder). If FB.complaint.upload.url is
+     configured, the visitor can choose to send the voice note to the sender's
+     own Google Drive (via a Google Apps Script web app); nothing is uploaded
+     until they tap "Send to <sender>".
      ------------------------------------------------------------------------ */
   function renderComplaint() {
     var C = FB.complaint;
-    if (!state.complaint) state.complaint = { recorded: false, filed: false, seconds: 0 };
+    var U = uploadCfg();
+    var UC = U && U.copy ? U.copy : null;
+    if (!state.complaint) state.complaint = { recorded: false, filed: false, sent: false, sending: false, seconds: 0 };
 
     function copyAbout(text) {
       return String(text == null ? "" : text)
@@ -1666,7 +1680,9 @@
       return m + ":" + (r < 10 ? "0" : "") + r;
     }
     function copyFor(text) {
+      var sender = state.from || "";
       return String(text == null ? "" : text)
+        .replace(/\{from\}/g, function () { return sender; })
         .replace("{time}", fmtTime(state.complaint.seconds))
         .replace("{max}", fmtTime(C.maxSeconds));
     }
@@ -1681,7 +1697,7 @@
       '<div class="complaint-copy">' +
       '<p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>' + esc(C.eyebrow) + "</p>" +
       '<h2 class="complaint-title" id="complaint-title">' + esc(C.title) + " <em>" + esc(C.titleEm) + "</em></h2>" +
-      '<p class="complaint-lede">' + copyAbout(C.lede) + "</p>" +
+      '<p class="complaint-lede">' + copyAbout(UC && UC.lede ? UC.lede : C.lede) + "</p>" +
       '<div class="recorder" id="recorder" data-state="idle"></div>' +
       "</div>" +
       '<figure class="surprise-react complaint-react">' +
@@ -1704,6 +1720,7 @@
     var startedAt = 0;
     var stopTimer = 0;
     var tickTimer = 0;
+    var uploadAbort = null;
     var active = true;
 
     function endStream() {
@@ -1718,6 +1735,10 @@
     function teardown() {
       active = false;
       endStream();
+      if (uploadAbort) {
+        try { uploadAbort.abort(); } catch (e) {}
+        uploadAbort = null;
+      }
       if (recorder) {
         recorder.ondataavailable = null;
         recorder.onstop = null;
@@ -1788,7 +1809,7 @@
       if (mode === "idle") {
         html =
           '<button type="button" class="btn btn--orange complaint-record" id="complaint-record"><span class="rec-dot" aria-hidden="true"></span><span>' + esc(C.idleLabel) + "</span></button>" +
-          '<p class="complaint-note">' + esc(C.idleNote) + "</p>";
+          '<p class="complaint-note">' + esc(copyFor(UC && UC.idleNote ? UC.idleNote : C.idleNote)) + "</p>";
       } else if (mode === "requesting") {
         html =
           '<button type="button" class="btn btn--orange complaint-record" disabled><span class="rec-dot" aria-hidden="true"></span><span>Waiting for the microphone…</span></button>' +
@@ -1811,8 +1832,9 @@
           '<button type="button" class="btn btn--lime" id="complaint-file"><span>' + esc(C.fileLabel || "File complaint") + '</span><span class="btn-arrow" aria-hidden="true">→</span></button>' +
           '<button type="button" class="btn btn--paper" id="complaint-again">' + esc(C.againLabel || "Record again") + "</button>" +
           "</div>" +
-          '<p class="complaint-note">' + esc(C.reviewHintShort || "") + "</p>";
+          '<p class="complaint-note">' + esc(copyFor(UC && UC.reviewHintShort ? UC.reviewHintShort : C.reviewHintShort || "")) + "</p>";
       } else if (mode === "receipt") {
+        var sent = !!(state.complaint && state.complaint.sent);
         html =
           '<div class="complaint-receipt" id="complaint-receipt">' +
           '<div class="complaint-receipt-head"><span class="complaint-stamp">' + esc(C.receiptStamp) + '</span><span class="complaint-receipt-no">' + esc(C.receiptNo || "№ FB-0043") + "</span></div>" +
@@ -1820,10 +1842,20 @@
           '<p class="complaint-receipt-text">' + copyAbout(C.receiptText || "") + "</p>" +
           audioTag() +
           '<div class="rec-actions">' +
+          (U
+            ? '<button type="button" class="btn btn--orange complaint-send' + (sent ? " is-sent" : "") + '" id="complaint-send"' + (sent ? " disabled" : "") + ">" +
+              '<span class="send-icon" aria-hidden="true">' + (sent ? "✓" : "↗") + "</span>" +
+              '<span id="complaint-send-label">' + esc(copyFor(sent ? U.sentLabel || "Sent to {from}" : U.sendLabel || "Send to {from}")) + "</span></button>"
+            : "") +
           '<button type="button" class="btn btn--lime" id="complaint-done"><span>' + esc(C.nextLabel) + '</span><span class="btn-arrow" aria-hidden="true">→</span></button>' +
           '<button type="button" class="btn btn--paper" id="complaint-save"><span>' + esc(C.shareLabel) + "</span></button>" +
           "</div>" +
-          '<p class="complaint-note">' + esc(C.reviewHint) + "</p>" +
+          (U
+            ? '<p class="complaint-upload-note' + (sent ? " is-sent" : "") + '" id="complaint-upload-note" role="status">' +
+              esc(sent ? copyFor(U.sentNote || "") : copyFor(U.hint || "")) +
+              "</p>"
+            : "") +
+          '<p class="complaint-note">' + esc(copyFor(UC && UC.reviewHint ? UC.reviewHint : C.reviewHint)) + "</p>" +
           "</div>";
       } else if (mode === "error") {
         var err = (C.errors && C.errors[data.code]) || C.errors.failed;
@@ -1852,6 +1884,8 @@
         el = document.getElementById("complaint-again");
         if (el) el.addEventListener("click", function () { Sound.click(); startRecording(); });
       } else if (mode === "receipt") {
+        el = document.getElementById("complaint-send");
+        if (el) el.addEventListener("click", sendVoice);
         el = document.getElementById("complaint-done");
         if (el) el.addEventListener("click", function () { Sound.click(); showScreen("reveal"); });
         el = document.getElementById("complaint-save");
@@ -2037,6 +2071,139 @@
       download();
     }
 
+    // ------------------------------------------------------------------
+    // Optional delivery: POST the clip as base64 JSON with a text/plain
+    // content type (so the browser skips the CORS preflight that Apps Script
+    // can't answer) to the sender's Google Apps Script web app, which files
+    // it in their Google Drive. Only runs when the visitor taps Send.
+    // ------------------------------------------------------------------
+    function setUploadNote(text, cls) {
+      var n = document.getElementById("complaint-upload-note");
+      if (!n) return;
+      n.textContent = text;
+      n.className = "complaint-upload-note" + (cls ? " " + cls : "");
+    }
+
+    function blobToBase64(b, ok, fail) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var s = String(fr.result || "");
+        var i = s.indexOf(",");
+        ok(i >= 0 ? s.slice(i + 1) : "");
+      };
+      fr.onerror = function () { fail(); };
+      fr.onabort = function () { fail(); };
+      fr.readAsDataURL(b);
+    }
+
+    function sendVoice() {
+      if (!U || !blob || !active) return;
+      if (state.complaint.sending || state.complaint.sent) return;
+      var btn = document.getElementById("complaint-send");
+      var lbl = document.getElementById("complaint-send-label");
+      var icon = btn ? btn.querySelector(".send-icon") : null;
+      if (!btn || !lbl) return;
+      Sound.click();
+
+      var ext = extFor(blob.type || "audio/webm");
+      var fileName = "complaint-for-" + String(state.from || "friend").replace(/[^\w-]+/g, "-") + "." + ext;
+      if (blob.size > (U.maxMB || 4) * 1024 * 1024) {
+        btn.disabled = true;
+        btn.classList.add("is-error");
+        setUploadNote(copyFor(U.tooBigNote || ""), "is-error");
+        return;
+      }
+
+      // Same id on every retry of this recording, so a retry after an
+      // ambiguous failure can't leave two copies in the sender's Drive.
+      if (!state.complaint.uploadId) {
+        state.complaint.uploadId = "u" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+      }
+
+      var settled = false;
+      state.complaint.sending = true;
+      btn.disabled = true;
+      btn.classList.add("is-sending");
+      if (icon) icon.textContent = "…";
+      lbl.textContent = copyFor(U.sendingLabel || "Sending…");
+      setUploadNote(copyFor(U.sendingNote || "Sending the voice note to {from}’s Google Drive…"), "");
+
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        state.complaint.sending = false;
+        uploadAbort = null;
+        if (!active) return;
+        btn.classList.remove("is-sending", "is-error");
+        if (ok) {
+          state.complaint.sent = true;
+          btn.classList.add("is-sent");
+          btn.disabled = true;
+          if (icon) icon.textContent = "✓";
+          lbl.textContent = copyFor(U.sentLabel || "Sent to {from}");
+          setUploadNote(copyFor(U.sentNote || ""), "is-sent");
+          Sound.stamp(true);
+        } else {
+          btn.disabled = false;
+          if (icon) icon.textContent = "↗";
+          lbl.textContent = copyFor(U.sendLabel || "Send to {from}");
+          setUploadNote(copyFor(U.failNote || "Couldn’t send it."), "is-error");
+        }
+      }
+
+      blobToBase64(
+        blob,
+        function (b64) {
+          if (!active || settled) return;
+          var payload = {
+            source: "friendship-bureau",
+            token: U.token || "",
+            uploadId: state.complaint.uploadId,
+            from: state.from || "",
+            seconds: state.complaint.seconds || 0,
+            mime: blob.type || "audio/webm",
+            ext: ext,
+            fileName: fileName,
+            audioBase64: b64
+          };
+          var ctrl = null;
+          try { ctrl = new AbortController(); uploadAbort = ctrl; } catch (e) {}
+          var timer = window.setTimeout(function () {
+            if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+            finish(false);
+          }, U.timeoutMs || 45000);
+          function clear() { window.clearTimeout(timer); }
+          try {
+            fetch(U.url, {
+              method: "POST",
+              body: JSON.stringify(payload),
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              redirect: "follow",
+              signal: ctrl ? ctrl.signal : undefined
+            })
+              .then(function (res) {
+                return res.text().then(function (txt) { return { status: res.status, txt: txt }; });
+              })
+              .then(function (r) {
+                clear();
+                if (settled) return;
+                var ok = false;
+                try { ok = !!(r.status >= 200 && r.status < 300 && JSON.parse(r.txt).ok); } catch (e) {}
+                finish(ok);
+              })
+              .catch(function () {
+                clear();
+                finish(false);
+              });
+          } catch (e) {
+            clear();
+            finish(false);
+          }
+        },
+        function () { finish(false); }
+      );
+    }
+
     skipBtn.addEventListener("click", function () {
       Sound.click();
       showScreen("reveal");
@@ -2064,7 +2231,15 @@
       tries > 0
         ? " It also took you " + tries + (tries === 1 ? " attempt" : " attempts") + " to catch a single button."
         : "";
-    var complaintNote = state.complaint && state.complaint.filed ? "recorded an official complaint, " : "";
+    var complaintNote = "";
+    if (state.complaint && state.complaint.filed) {
+      complaintNote = state.complaint.sent
+        ? "recorded an official complaint, sent it straight to " + from + ", "
+        : "recorded an official complaint, ";
+    }
+    var privacyNote = state.complaint && state.complaint.sent
+      ? "Only the voice note you chose to send left this page."
+      : "0 bytes of your data left this page.";
 
     var certificateHTML =
       '<div class="certificate" id="certificate" role="img" aria-label="Certificate of Extraordinary Gullibility, awarded to ' + name + ' for being officially trolled by ' + from + '">' +
@@ -2114,7 +2289,7 @@
       '<button class="btn btn--ghost-light" id="send-back" type="button">Send it back to ' + from + "</button>" +
       '<button class="btn btn--ghost-light" id="replay" type="button">Run it back</button>' +
       "</div>" +
-      '<p class="reveal-note">100% of the damage was emotional. 0 bytes of your data left this page.</p>' +
+      '<p class="reveal-note">100% of the damage was emotional. ' + esc(privacyNote) + "</p>" +
       "</div>" +
       '<div class="cert-stage">' +
       certificateHTML +
@@ -2247,7 +2422,7 @@
     state.elapsed = 0;
     state.game = newGameState();
     state.captcha = { selected: [], done: false };
-    state.complaint = { recorded: false, filed: false, seconds: 0 };
+    state.complaint = { recorded: false, filed: false, sent: false, sending: false, seconds: 0 };
     state.reveal = null;
     showScreen("landing");
   }

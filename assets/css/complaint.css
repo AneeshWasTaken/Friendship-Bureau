@@ -1,7 +1,8 @@
 /* ==========================================================================
    Friendship Bureau - complaint.css
    The complaints department: the victim records a voice complaint for the
-   sender after the gorilla flash. Everything is local (MediaRecorder).
+   sender after the gorilla flash. Recording is local (MediaRecorder); the
+   optional "Send" button delivers the clip to the sender's own Google Drive.
    ========================================================================== */
 
 .complaint-screen {
@@ -334,6 +335,76 @@
   font-weight: 700;
 }
 
+/* Send to sender (optional Google Drive delivery) ------------------------- */
+
+.rec-actions .complaint-send {
+  flex: 1 1 100%;
+}
+.complaint-send .send-icon {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.rec-actions .btn.complaint-send.is-sending:disabled {
+  opacity: 0.8;
+  cursor: progress;
+}
+.complaint-send.is-sending .send-icon {
+  animation: send-bob 0.8s ease-in-out infinite;
+}
+@keyframes send-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+.rec-actions .btn.complaint-send.is-sent,
+.rec-actions .btn.complaint-send.is-sent:disabled {
+  background: var(--lime);
+  opacity: 1;
+  cursor: default;
+}
+.rec-actions .btn.complaint-send.is-error:disabled {
+  opacity: 0.55;
+}
+.complaint-upload-note {
+  margin: 12px 0 0;
+  padding: 8px 11px;
+  border: 1.5px dashed rgba(21, 19, 15, 0.4);
+  border-radius: 10px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.complaint-upload-note.is-sent {
+  border: 2px solid var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 600;
+  animation: receipt-pop 0.3s var(--ease-pop) both;
+}
+.complaint-upload-note.is-error {
+  border: 2px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+}
+.complaint-upload-note strong {
+  font-weight: 700;
+}
+
 /* Errors ------------------------------------------------------------------ */
 
 .complaint-error-title {
@@ -419,6 +490,8 @@
 @media (prefers-reduced-motion: reduce) {
   .complaint-screen,
   .complaint-receipt,
+  .complaint-upload-note,
+  .complaint-send .send-icon,
   .rec-wave i,
   .rec-dot--live {
     animation: none !important;

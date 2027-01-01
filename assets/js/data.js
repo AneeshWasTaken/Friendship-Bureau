@@ -429,7 +429,8 @@ window.FB = window.FB || {};
 
   /* The complaints department: after the gorilla, the victim gets one chance
      to record a voice complaint for the sender. Recording happens entirely in
-     the browser (MediaRecorder) — nothing is uploaded anywhere. */
+     the browser (MediaRecorder). Nothing is uploaded unless the upload URL
+     below is configured AND the visitor taps "Send to <sender>". */
   FB.complaint = {
     eyebrow: "Complaints department • Form FB-404",
     title: "Have a complaint?",
@@ -456,6 +457,36 @@ window.FB = window.FB || {};
     receiptText: "Your complaint against {from} has been officially stamped, filed, and immediately ignored.",
     nextLabel: "Get my certificate",
     skipLabel: "No complaints — take me to my certificate",
+
+    /* Deliver the voice note to the sender's own Google Drive.
+       Leave `url` empty to keep everything on-device (no Send button, and the
+       original "nothing is uploaded" copy is used). To switch it on, deploy
+       google-apps-script/Code.gs as a web app (see google-apps-script/SETUP.md)
+       and paste the URL ending in /exec below. `token` is optional; if you set
+       it here, set the same value as the UPLOAD_TOKEN script property in
+       Apps Script (Project Settings → Script properties). */
+    upload: {
+      url: "",
+      token: "",
+      sendLabel: "Send to {from}",
+      sendingLabel: "Sending…",
+      sendingNote: "Sending the voice note to {from}’s Google Drive…",
+      sentLabel: "Sent to {from}",
+      sentNote: "Delivered. Your complaint is now in {from}’s Drive — timestamped, filed, and impossible to unhear.",
+      hint: "Goes straight to {from}’s Google Drive — only if you tap it.",
+      failNote: "Couldn’t send it. Check your connection and try again — or save the voice note and send it to {from} yourself.",
+      tooBigNote: "That recording is too long to send. Save it instead and send it to {from} yourself.",
+      timeoutMs: 45000,
+      maxMB: 4,
+      copy: {
+        lede: "If you have any complaint about what {from} just put you through, leave them a voice note right here — up to 60 seconds. It stays on your device until you tap Send — then it lands straight in {from}’s Google Drive.",
+        idleNote: "Up to 60 seconds. The mic only turns on when you tap Record, and nothing is sent until you tap Send.",
+        reviewHintShort: "Hear it back first — make sure it stings. Nothing is sent unless you tap Send.",
+        reviewHint: "Filing it here only stamps it for the joke. Tapping Send delivers the voice note to {from}’s Google Drive — nothing is uploaded otherwise.",
+        ticker: "Sent only if you tap Send"
+      }
+    },
+
     errors: {
       denied: {
         title: "The microphone said no.",
