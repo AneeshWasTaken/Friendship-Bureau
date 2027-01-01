@@ -1,0 +1,429 @@
+/* ==========================================================================
+   Friendship Bureau - complaint.css
+   The complaints department: the victim records a voice complaint for the
+   sender after the gorilla flash. Everything is local (MediaRecorder).
+   ========================================================================== */
+
+.complaint-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 112px);
+  padding: clamp(22px, 3.6vw, 46px) var(--gutter) clamp(30px, 4.5vw, 56px);
+  background: radial-gradient(circle at 10% 16%, rgba(36, 71, 255, 0.09), transparent 34%),
+    radial-gradient(circle at 90% 82%, rgba(255, 91, 46, 0.11), transparent 36%);
+  animation: complaint-fade 0.35s ease both;
+}
+@keyframes complaint-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.complaint-stage {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.complaint-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
+  gap: clamp(22px, 3.6vw, 46px);
+  align-items: center;
+  padding: clamp(22px, 3.6vw, 44px);
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 26px;
+  background: var(--white);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.complaint-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(21, 19, 15, 0.12) 1.3px, transparent 1.4px);
+  background-size: 18px 18px;
+  opacity: 0.4;
+  -webkit-mask-image: linear-gradient(115deg, transparent 35%, #000 100%);
+  mask-image: linear-gradient(115deg, transparent 35%, #000 100%);
+}
+.complaint-copy,
+.complaint-react {
+  position: relative;
+  z-index: 1;
+}
+.complaint-copy {
+  min-width: 0;
+}
+
+.complaint-copy .eyebrow {
+  margin-bottom: 14px;
+}
+.complaint-title {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: clamp(2.1rem, 4.1vw, 3.35rem);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.complaint-title em {
+  font-style: italic;
+  color: var(--blue);
+}
+.complaint-lede {
+  margin: 0 0 18px;
+  max-width: 48ch;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.complaint-lede strong {
+  font-weight: 700;
+}
+
+/* The cat */
+.complaint-react {
+  width: min(100%, 320px);
+  margin: 4px 0 12px;
+}
+.complaint-react .surprise-photo-wrap {
+  aspect-ratio: 736 / 570;
+}
+.complaint-react .surprise-chip {
+  background: var(--peach);
+  transform: translateX(-50%) rotate(-2.5deg);
+}
+
+/* Recorder panel ----------------------------------------------------------- */
+
+.recorder {
+  padding: 18px 18px 16px;
+  border: 2px dashed var(--ink);
+  border-radius: 20px;
+  background: var(--paper);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+.recorder[data-state="recording"] {
+  border-style: solid;
+  background: var(--white);
+}
+.recorder[data-state="receipt"] {
+  border-style: solid;
+  background: var(--butter);
+}
+
+.complaint-record,
+.complaint-stop {
+  width: 100%;
+}
+.rec-dot {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+.rec-dot--live {
+  background: var(--orange);
+  box-shadow: 0 0 0 0 rgba(255, 91, 46, 0.55);
+  animation: rec-pulse 1.15s ease-out infinite;
+}
+@keyframes rec-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 91, 46, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgba(255, 91, 46, 0);
+  }
+}
+
+.rec-live {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+  margin-bottom: 14px;
+}
+.rec-wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 36px;
+  height: 26px;
+  overflow: hidden;
+}
+.rec-wave i {
+  flex: 0 0 4px;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ink);
+  transform: scaleY(0.28);
+  transform-origin: center;
+  animation: rec-wave 0.9s ease-in-out infinite;
+}
+.rec-wave i:nth-child(1) {
+  animation-delay: -0.15s;
+}
+.rec-wave i:nth-child(2) {
+  animation-delay: -0.55s;
+  animation-duration: 0.72s;
+}
+.rec-wave i:nth-child(3) {
+  animation-delay: -0.3s;
+  animation-duration: 1.05s;
+}
+.rec-wave i:nth-child(4) {
+  animation-delay: -0.7s;
+  animation-duration: 0.8s;
+}
+.rec-wave i:nth-child(5) {
+  animation-delay: -0.05s;
+  animation-duration: 0.68s;
+}
+.rec-wave i:nth-child(6) {
+  animation-delay: -0.45s;
+  animation-duration: 0.98s;
+}
+.rec-wave i:nth-child(7) {
+  animation-delay: -0.25s;
+  animation-duration: 0.76s;
+}
+@keyframes rec-wave {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.rec-time {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rec-max {
+  flex: 0 0 auto;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.rec-stop {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+/* Review + receipt -------------------------------------------------------- */
+
+.rec-label {
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.complaint-audio {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0 0 14px;
+  border-radius: 999px;
+}
+.complaint-audio::-webkit-media-controls-enclosure {
+  border-radius: 999px;
+  background: var(--white);
+}
+.rec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rec-actions .btn {
+  flex: 1 1 150px;
+  padding: 14px 18px;
+  font-size: 15px;
+}
+.complaint-note {
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+}
+
+.complaint-receipt {
+  animation: receipt-pop 0.42s var(--ease-pop) both;
+}
+@keyframes receipt-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.complaint-receipt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.complaint-stamp {
+  display: inline-block;
+  padding: 7px 12px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--lime);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+.complaint-receipt-no {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.complaint-receipt-title {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: clamp(1.65rem, 2.7vw, 2.1rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+.complaint-receipt-text {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.complaint-receipt-text strong {
+  font-weight: 700;
+}
+
+/* Errors ------------------------------------------------------------------ */
+
+.complaint-error-title {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  font-weight: 400;
+  line-height: 1.02;
+}
+.complaint-error-text {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.complaint-error .btn {
+  padding: 13px 20px;
+  font-size: 14.5px;
+}
+
+/* Responsive -------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  .complaint-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .complaint-screen {
+    justify-content: flex-start;
+    min-height: calc(100vh - 96px);
+    padding-top: 24px;
+  }
+  .complaint-card {
+    gap: 24px;
+    padding: 22px 18px 30px;
+    border-radius: 22px;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .complaint-copy .eyebrow {
+    margin-bottom: 12px;
+    font-size: 8.5px;
+  }
+  .complaint-title {
+    font-size: clamp(2rem, 9vw, 2.7rem);
+  }
+  .complaint-lede {
+    margin-bottom: 16px;
+    font-size: 14.5px;
+  }
+  .recorder {
+    padding: 15px 14px 14px;
+    border-radius: 18px;
+  }
+  .complaint-react {
+    width: min(62vw, 245px);
+    margin: 4px auto 6px;
+  }
+  .rec-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .complaint-react {
+    width: min(58vw, 205px);
+  }
+  .complaint-title {
+    font-size: 1.95rem;
+  }
+  .rec-live {
+    gap: 9px;
+  }
+  .rec-time {
+    font-size: 18px;
+  }
+  .rec-wave i {
+    flex-basis: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .complaint-screen,
+  .complaint-receipt,
+  .rec-wave i,
+  .rec-dot--live {
+    animation: none !important;
+  }
+  .rec-dot--live {
+    box-shadow: none;
+  }
+}
