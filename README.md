@@ -66,9 +66,9 @@ all bundled).
 
 ## Live (GitHub Pages)
 
-- **Site:** https://aneeshwastaken.github.io/friendship-bureau/
-- **Repo:** https://github.com/AneeshWasTaken/friendship-bureau
-- **Send it to a friend:** `https://aneeshwastaken.github.io/friendship-bureau/?from=Aneesh&to=Rahul`
+- **Site:** https://aneeshwastaken.github.io/Friendship-Bureau/
+- **Repo:** https://github.com/AneeshWasTaken/Friendship-Bureau
+- **Send it to a friend:** `https://aneeshwastaken.github.io/Friendship-Bureau/?from=Aneesh&to=Rahul`
   (omit `to` and they type their own name; URL-encode spaces in names, e.g.
   `from=Aneesh%20Rawat`).
 
